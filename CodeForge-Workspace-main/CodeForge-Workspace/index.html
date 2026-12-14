@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/codeforge-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="CodeForge — Interactive LeetCode-style coding platform with an animated visual algorithm & data structure learning lab." />
+    <title>CodeForge | Where Great Engineers Get Forged</title>
+    <script>
+      (function () {
+        try {
+          const savedTheme = localStorage.getItem('codeforge_darkMode') ?? localStorage.getItem('syncup_darkMode');
+          let dark = true; // Default to dark mode for CodeForge developer platform
+          if (savedTheme !== null) {
+            dark = savedTheme === 'true' || savedTheme === true || savedTheme === '"true"';
+          }
+          if (dark) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
