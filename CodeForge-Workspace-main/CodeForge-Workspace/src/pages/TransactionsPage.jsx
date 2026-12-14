@@ -185,7 +185,7 @@ export default function TransactionsPage() {
     },
     {
       label: 'Total Revenue',
-      value: `$${Number(summary.totalRevenue || 0).toFixed(2)}`,
+      value: `₹${Number(summary.totalRevenue || 0).toFixed(2)}`,
       sub: 'Processed (Successful)',
       icon: DollarSign,
       accent: 'text-sky-500 bg-sky-500/15',
@@ -445,7 +445,7 @@ export default function TransactionsPage() {
                       {tx.description}
                     </td>
                     <td className="py-3 px-4 font-bold text-slate-900 dark:text-[#EEEEEE] whitespace-nowrap">
-                      ${Number(tx.amount).toFixed(2)}
+                      ₹{Number(tx.amount).toFixed(2)}
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap">
                       <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
@@ -589,7 +589,7 @@ export default function TransactionsPage() {
               <div className="flex justify-between">
                 <span className="text-slate-500 dark:text-slate-400">Amount</span>
                 <span className="font-extrabold text-sm text-[#76ABAE]">
-                  ${Number(selectedTx.amount).toFixed(2)} {selectedTx.currency || 'USD'}
+                  ₹{Number(selectedTx.amount).toFixed(2)} {selectedTx.currency || 'INR'}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -620,7 +620,7 @@ export default function TransactionsPage() {
                 <div className="flex justify-between">
                   <span className="text-slate-500 dark:text-slate-400">Promo Code</span>
                   <span className="font-mono text-emerald-500 font-bold">
-                    {selectedTx.metadata.promoCode} (-${Number(selectedTx.metadata.discountAmount || 0).toFixed(2)})
+                    {selectedTx.metadata.promoCode} (-₹{Number(selectedTx.metadata.discountAmount || 0).toFixed(2)})
                   </span>
                 </div>
               )}
@@ -628,7 +628,7 @@ export default function TransactionsPage() {
                 <div className="flex justify-between">
                   <span className="text-slate-500 dark:text-slate-400">Tax (GST)</span>
                   <span className="text-slate-800 dark:text-slate-200">
-                    ${Number(selectedTx.metadata.tax).toFixed(2)}
+                    ₹{Number(selectedTx.metadata.tax).toFixed(2)}
                   </span>
                 </div>
               )}

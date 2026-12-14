@@ -1,6 +1,7 @@
 import express from "express";
 import crypto from "crypto";
 import mongoose from "mongoose";
+import Razorpay from "razorpay";
 import User from "../models/User.js";
 import Transaction from "../models/Transaction.js";
 import transporter from "../config/email.js";
@@ -9,8 +10,8 @@ import protectRoute, { optionalAuth } from "../middleware/auth.middleware.js";
 const router = express.Router();
 
 const PLAN_PRICES = {
-  pro: { name: "Forge Pro", monthly: 15, annual: 12 },
-  team: { name: "Forge Team", monthly: 49, annual: 39 },
+  pro: { name: "Forge Pro", monthly: 499, annual: 399 },
+  team: { name: "Forge Team", monthly: 1999, annual: 1599 },
 };
 
 const PROMO_CODES = {
@@ -71,50 +72,46 @@ router.post("/razorpay/order", optionalAuth, async (req, res) => {
       return res.status(400).json({ message: "Invalid plan selected." });
     }
 
-    // Razorpay expects amount in smallest currency unit (INR paise: 1 USD ≈ 85 INR)
-    const amountInr = Math.max(1, Math.round(pricing.total * 85));
-    const amountPaise = amountInr * 100;
+    // Razorpay expects amount in smallest currency unit (paise for INR, min 100 paise)
+    const amountInr = Math.max(1, Math.round(pricing.total));
+    const amountPaise = Math.round(pricing.total * 100);
+    if (amountPaise < 100) {
+      return res.status(400).json({ message: "Minimum order amount is 100 paise (₹1)." });
+    }
     const receiptRef = `rcpt_${crypto.randomBytes(4).toString("hex")}`;
 
-    const authHeader = Buffer.from(`${keyId}:${keySecret}`).toString("base64");
-    const rzpRes = await fetch("https://api.razorpay.com/v1/orders", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Basic ${authHeader}`,
-      },
-      body: JSON.stringify({
-        amount: amountPaise,
-        currency: "INR",
-        receipt: receiptRef,
-        notes: {
-          planId,
-          billingCycle,
-          email: cleanEmail,
-          usdTotal: String(pricing.total),
-        },
-      }),
+    const razorpay = new Razorpay({
+      key_id: keyId,
+      key_secret: keySecret,
     });
 
-    const rzpData = await rzpRes.json().catch(() => ({}));
-    if (!rzpRes.ok) {
-      return res.status(502).json({
-        message: rzpData.error?.description || "Failed to create Razorpay order.",
-      });
-    }
+    const rzpOrder = await razorpay.orders.create({
+      amount: amountPaise,
+      currency: "INR",
+      receipt: receiptRef,
+      notes: {
+        planId,
+        billingCycle,
+        email: cleanEmail,
+        inrTotal: String(pricing.total),
+      },
+    });
 
     res.json({
-      orderId: rzpData.id,
-      amount: rzpData.amount,
-      currency: rzpData.currency,
+      order_id: rzpOrder.id,
+      orderId: rzpOrder.id,
+      amount: rzpOrder.amount,
+      currency: rzpOrder.currency,
       keyId,
-      usdTotal: pricing.total,
       inrTotal: amountInr,
       planName: pricing.planName,
     });
   } catch (error) {
-    console.error("Razorpay order error:", error.message);
-    res.status(500).json({ message: "Could not initialize payment.", detail: error.message });
+    console.error("Razorpay order error:", error);
+    const status = error?.statusCode === 401 ? 401 : 500;
+    res.status(status).json({
+      message: error?.error?.description || error.message || "Could not initialize payment.",
+    });
   }
 });
 
@@ -175,7 +172,7 @@ router.post("/razorpay/verify", optionalAuth, async (req, res) => {
                 <tr><td style="padding:10px 14px;color:#64748b;">Payment ID</td><td style="padding:10px 14px;text-align:right;font-weight:700;">${razorpay_payment_id}</td></tr>
                 <tr><td style="padding:10px 14px;color:#64748b;">Order ID</td><td style="padding:10px 14px;text-align:right;">${razorpay_order_id}</td></tr>
                 <tr><td style="padding:10px 14px;color:#64748b;">Plan &amp; Cycle</td><td style="padding:10px 14px;text-align:right;font-weight:700;">${pricing.planName} (${billingCycle})</td></tr>
-                <tr><td style="padding:10px 14px;color:#64748b;border-top:1px solid #e2e8f0;font-weight:700;">Total Paid</td><td style="padding:10px 14px;text-align:right;border-top:1px solid #e2e8f0;font-weight:800;color:#0d9488;">$${pricing.total.toFixed(2)}</td></tr>
+                <tr><td style="padding:10px 14px;color:#64748b;border-top:1px solid #e2e8f0;font-weight:700;">Total Paid</td><td style="padding:10px 14px;text-align:right;border-top:1px solid #e2e8f0;font-weight:800;color:#0d9488;">₹${pricing.total.toFixed(2)}</td></tr>
               </table>
             </div>
           `,
@@ -215,7 +212,7 @@ router.post("/razorpay/verify", optionalAuth, async (req, res) => {
           type: "Subscription",
           description: `${pricing.planName} (${billingCycle === "annual" ? "Annual" : "Monthly"} Plan)`,
           amount: pricing.total,
-          currency: "USD",
+          currency: "INR",
           paymentMethod: "Card",
           status: "Successful",
           orderRef: razorpay_order_id,
@@ -330,7 +327,7 @@ router.post("/checkout", optionalAuth, async (req, res) => {
                 <tr><td style="padding:10px 14px;color:#64748b;">Order Reference</td><td style="padding:10px 14px;text-align:right;">${orderRef}</td></tr>
                 <tr><td style="padding:10px 14px;color:#64748b;">Plan &amp; Cycle</td><td style="padding:10px 14px;text-align:right;font-weight:700;">${pricing.planName} (${billingCycle})</td></tr>
                 <tr><td style="padding:10px 14px;color:#64748b;">Payment Method</td><td style="padding:10px 14px;text-align:right;">${paymentDetail}</td></tr>
-                <tr><td style="padding:10px 14px;color:#64748b;border-top:1px solid #e2e8f0;font-weight:700;">Total Paid</td><td style="padding:10px 14px;text-align:right;border-top:1px solid #e2e8f0;font-weight:800;color:#0d9488;">$${pricing.total.toFixed(2)}</td></tr>
+                <tr><td style="padding:10px 14px;color:#64748b;border-top:1px solid #e2e8f0;font-weight:700;">Total Paid</td><td style="padding:10px 14px;text-align:right;border-top:1px solid #e2e8f0;font-weight:800;color:#0d9488;">₹${pricing.total.toFixed(2)}</td></tr>
               </table>
               <p style="margin:18px 0 0;color:#64748b;font-size:12px;">Thank you for learning with CodeForge.</p>
             </div>
@@ -372,7 +369,7 @@ router.post("/checkout", optionalAuth, async (req, res) => {
           type: targetUser?.subscription?.plan && targetUser.subscription.plan !== "free" ? "Upgrade" : "Subscription",
           description: `${pricing.planName} (${billingCycle === "annual" ? "Annual" : "Monthly"} Plan)`,
           amount: pricing.total,
-          currency: "USD",
+          currency: "INR",
           paymentMethod: normalizeMethod(paymentMethod),
           status: "Successful",
           orderRef,

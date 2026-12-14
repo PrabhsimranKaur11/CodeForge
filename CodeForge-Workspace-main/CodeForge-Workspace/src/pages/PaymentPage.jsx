@@ -23,8 +23,8 @@ const PLANS = {
     id: 'pro',
     name: 'Forge Pro',
     badge: 'RECOMMENDED',
-    monthlyPrice: 15,
-    annualPrice: 12,
+    monthlyPrice: 499,
+    annualPrice: 399,
     desc: 'For ambitious engineers preparing for elite technical interviews.',
     features: [
       'Full 500+ Problem Catalog',
@@ -39,8 +39,8 @@ const PLANS = {
     id: 'team',
     name: 'Forge Team',
     badge: 'TEAMS',
-    monthlyPrice: 49,
-    annualPrice: 39,
+    monthlyPrice: 1999,
+    annualPrice: 1599,
     desc: 'Built for coding bootcamps, university clubs, and engineering teams.',
     features: [
       'Everything in Forge Pro (up to 5 seats)',
@@ -166,12 +166,12 @@ export default function PaymentPage() {
       });
 
       const options = {
-        key: order.keyId,
+        key: import.meta.env.VITE_RAZORPAY_KEY_ID || order.keyId,
         amount: order.amount,
         currency: order.currency,
         name: 'CodeForge',
         description: `${order.planName} (${billingCycle})`,
-        order_id: order.orderId,
+        order_id: order.order_id || order.orderId,
         prefill: {
           name: cardName.trim() || currentUser?.fullName || '',
           email: billingEmail.trim(),
@@ -263,7 +263,7 @@ export default function PaymentPage() {
             </div>
             <div className="pt-2 border-t border-slate-200 dark:border-white/10 flex justify-between text-sm font-extrabold">
               <span>Total Paid</span>
-              <span className="text-[#76ABAE]">${receipt.amountPaid.toFixed(2)}</span>
+              <span className="text-[#76ABAE]">₹{receipt.amountPaid.toFixed(2)}</span>
             </div>
           </div>
 
@@ -386,7 +386,7 @@ export default function PaymentPage() {
                       </span>
                     </div>
                     <div className="flex items-baseline gap-1">
-                      <span className="text-2xl font-black">${price}</span>
+                      <span className="text-2xl font-black">₹{price}</span>
                       <span className="text-xs text-slate-400">/ month</span>
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-300 mt-1.5 leading-relaxed">
@@ -565,7 +565,7 @@ export default function PaymentPage() {
                 ) : (
                   <>
                     <ShieldCheck className="w-4 h-4" />
-                    <span>Pay ${pricing.total.toFixed(2)} &amp; Activate {plan.name}</span>
+                    <span>Pay ₹{pricing.total.toFixed(2)} &amp; Activate {plan.name}</span>
                   </>
                 )}
               </button>
@@ -630,21 +630,21 @@ export default function PaymentPage() {
                   <span>
                     {plan.name} ({billingCycle === 'annual' ? '12 months' : '1 month'})
                   </span>
-                  <span>${baseTotal.toFixed(2)}</span>
+                  <span>₹{baseTotal.toFixed(2)}</span>
                 </div>
                 {pricing.discountAmount > 0 && (
                   <div className="flex justify-between text-emerald-500 font-semibold">
                     <span>Promo Discount ({appliedPromo})</span>
-                    <span>-${pricing.discountAmount.toFixed(2)}</span>
+                    <span>-₹{pricing.discountAmount.toFixed(2)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-slate-500 dark:text-slate-300">
                   <span>Estimated Tax (18% GST)</span>
-                  <span>${pricing.tax.toFixed(2)}</span>
+                  <span>₹{pricing.tax.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-base font-extrabold pt-2 border-t border-slate-200 dark:border-white/10">
                   <span>Total Due Today</span>
-                  <span className="text-[#76ABAE]">${pricing.total.toFixed(2)}</span>
+                  <span className="text-[#76ABAE]">₹{pricing.total.toFixed(2)}</span>
                 </div>
               </div>
 

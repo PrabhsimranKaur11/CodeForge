@@ -40,7 +40,7 @@ const transactionSchema = new mongoose.Schema(
     },
     currency: {
       type: String,
-      default: "USD",
+      default: "INR",
     },
     paymentMethod: {
       type: String,
