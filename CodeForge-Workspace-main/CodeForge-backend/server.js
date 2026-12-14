@@ -62,6 +62,12 @@ app.get("/", (req, res) => {
   res.json({ message: "CodeForge API is running 🚀" });
 });
 
+// Ensure MongoDB connection is established on serverless cold starts before /api routes
+app.use("/api", async (req, res, next) => {
+  await connectDB();
+  next();
+});
+
 app.use("/api/auth", authRoutes);
 app.use("/api/auth", passwordResetRoutes);  // ← ADD THIS
 app.use("/api/users", userRoutes);
@@ -115,7 +121,9 @@ const shutdown = (signal) => {
 process.on("SIGINT", () => shutdown("SIGINT"));
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 
-if (process.env.NODE_ENV !== "test") {
+if (process.env.VERCEL) {
+  connectDB().catch((err) => console.error("MongoDB cold-start connect error:", err.message));
+} else if (process.env.NODE_ENV !== "test") {
   connectDB().then(() => {
     server.on("error", (err) => {
       if (err.code === "EADDRINUSE") {

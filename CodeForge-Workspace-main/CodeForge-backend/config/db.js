@@ -1,16 +1,34 @@
 import mongoose from "mongoose";
 
+let cachedPromise = null;
+
 const connectDB = async () => {
-  try {
-    const conn = await mongoose.connect(process.env.MONGODB_URI, {
-      serverSelectionTimeoutMS: 5000,
-    });
-    console.log(`✅ MongoDB connected: ${conn.connection.host}`);
-  } catch (error) {
-    console.error(`⚠️ MongoDB connection error: ${error.message}`);
-    console.error(`👉 TIP: Make sure your current IP address is on your MongoDB Atlas IP whitelist (0.0.0.0/0 recommended for development): https://cloud.mongodb.com`);
-    // Do not crash server so other routes and helpful error messages can still be served
+  if (mongoose.connection.readyState === 1) return mongoose.connection;
+  if (!process.env.MONGODB_URI) {
+    console.error("⚠️ MONGODB_URI is not set in environment variables.");
+    return null;
   }
+
+  if (!cachedPromise) {
+    cachedPromise = mongoose
+      .connect(process.env.MONGODB_URI, {
+        serverSelectionTimeoutMS: 5000,
+      })
+      .then((conn) => {
+        console.log(`✅ MongoDB connected: ${conn.connection.host}`);
+        return conn;
+      })
+      .catch((error) => {
+        cachedPromise = null;
+        console.error(`⚠️ MongoDB connection error: ${error.message}`);
+        console.error(
+          `👉 TIP: Make sure your current IP address is on your MongoDB Atlas IP whitelist (0.0.0.0/0 recommended for Vercel/cloud): https://cloud.mongodb.com`
+        );
+        return null;
+      });
+  }
+
+  return cachedPromise;
 };
 
 export default connectDB;

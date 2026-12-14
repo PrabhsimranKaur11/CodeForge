@@ -1,0 +1,24 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "codeforge-backend": {
+      "root": "CodeForge-Workspace-main/CodeForge-backend",
+      "framework": "express",
+      "entrypoint": "server.js"
+    },
+    "codeforge-workspace": {
+      "root": "CodeForge-Workspace-main/CodeForge-Workspace",
+      "framework": "vite"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": { "service": "codeforge-backend" }
+    },
+    {
+      "source": "/(.*)",
+      "destination": { "service": "codeforge-workspace" }
+    }
+  ]
+}
