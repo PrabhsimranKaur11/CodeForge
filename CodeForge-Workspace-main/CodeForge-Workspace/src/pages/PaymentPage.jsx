@@ -78,11 +78,8 @@ export default function PaymentPage() {
   const [upiId, setUpiId] = useState('');
   const [selectedBank, setSelectedBank] = useState('HDFC Bank');
 
-  // Billing email & promo
+  // Billing email
   const [billingEmail, setBillingEmail] = useState(currentUser?.email || '');
-  const [promoInput, setPromoInput] = useState('');
-  const [appliedPromo, setAppliedPromo] = useState(null);
-  const [promoError, setPromoError] = useState('');
 
   // Submission state
   const [isProcessing, setIsProcessing] = useState(false);
@@ -101,13 +98,11 @@ export default function PaymentPage() {
   const baseTotal = billingCycle === 'annual' ? unitPrice * 12 : unitPrice;
 
   const pricing = useMemo(() => {
-    const discountRate = appliedPromo ? PROMO_CODES[appliedPromo] : 0;
-    const discountAmount = +(baseTotal * discountRate).toFixed(2);
-    const subtotal = +(baseTotal - discountAmount).toFixed(2);
+    const subtotal = +baseTotal.toFixed(2);
     const tax = +(subtotal * 0.18).toFixed(2);
     const total = +(subtotal + tax).toFixed(2);
-    return { discountAmount, subtotal, tax, total };
-  }, [baseTotal, appliedPromo]);
+    return { subtotal, tax, total };
+  }, [baseTotal]);
 
   const formatCardNumber = (val) => {
     const digits = val.replace(/\D/g, '').slice(0, 16);
@@ -118,18 +113,6 @@ export default function PaymentPage() {
     const digits = val.replace(/\D/g, '').slice(0, 4);
     if (digits.length >= 3) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
     return digits;
-  };
-
-  const handleApplyPromo = () => {
-    const code = promoInput.trim().toUpperCase();
-    if (!code) return;
-    if (PROMO_CODES[code]) {
-      setAppliedPromo(code);
-      setPromoError('');
-    } else {
-      setAppliedPromo(null);
-      setPromoError('Invalid code. Try FORGE20 or STUDENT50.');
-    }
   };
 
   const loadRazorpayScript = () =>
@@ -161,7 +144,6 @@ export default function PaymentPage() {
       const order = await apiClient.createRazorpayOrder({
         planId: selectedPlan,
         billingCycle,
-        promoCode: appliedPromo || '',
         email: billingEmail.trim(),
       });
 
@@ -186,7 +168,6 @@ export default function PaymentPage() {
               ...response,
               planId: selectedPlan,
               billingCycle,
-              promoCode: appliedPromo || '',
               email: billingEmail.trim(),
               userName: cardName.trim() || currentUser?.fullName || billingEmail.split('@')[0],
             });
@@ -302,16 +283,16 @@ export default function PaymentPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#222831] text-slate-900 dark:text-[#EEEEEE] py-8 px-4 sm:px-6">
-      <div className="max-w-5xl mx-auto space-y-6">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#222831] text-slate-900 dark:text-[#EEEEEE] py-5 sm:py-8 px-3 sm:px-6 overflow-x-hidden">
+      <div className="max-w-5xl mx-auto space-y-5 sm:space-y-6">
         {/* Top Bar */}
-        <div className="flex items-center justify-between">
-          <Link to="/" className="hover:opacity-90 transition-opacity">
-            <CodeForgeLogo size={38} />
+        <div className="flex items-center justify-between gap-2">
+          <Link to="/" className="hover:opacity-90 transition-opacity shrink-0">
+            <CodeForgeLogo size={34} />
           </Link>
           <button
             onClick={() => navigate(-1)}
-            className="text-xs font-semibold text-slate-500 dark:text-slate-300 hover:text-[#76ABAE] flex items-center gap-1.5"
+            className="text-xs font-semibold text-slate-500 dark:text-slate-300 hover:text-[#76ABAE] flex items-center gap-1.5 py-1.5 px-2.5 rounded-lg hover:bg-slate-200/50 dark:hover:bg-white/5"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back</span>
@@ -320,12 +301,12 @@ export default function PaymentPage() {
 
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <span className="text-xs font-bold uppercase tracking-widest text-[#76ABAE] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" />
+          <div className="min-w-0">
+            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-widest text-[#76ABAE] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
               Upgrade Your Workspace
             </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold mt-1">
+            <h1 className="text-xl sm:text-3xl font-extrabold mt-1 leading-tight">
               Complete Your CodeForge Checkout
             </h1>
           </div>
@@ -419,7 +400,7 @@ export default function PaymentPage() {
               </div>
 
               {/* Payment Method Tabs */}
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {[
                   { id: 'card', label: 'Card', icon: CreditCard },
                   { id: 'upi', label: 'UPI / QR', icon: Smartphone },
@@ -594,50 +575,14 @@ export default function PaymentPage() {
                 ))}
               </ul>
 
-              {/* Promo Code */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1">
-                  <Tag className="w-3.5 h-3.5 text-[#76ABAE]" />
-                  <span>Promo Code (try FORGE20 or STUDENT50)</span>
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={promoInput}
-                    onChange={(e) => setPromoInput(e.target.value)}
-                    placeholder="Enter code"
-                    className="flex-1 rounded-xl bg-slate-50 dark:bg-[#222831] border border-slate-200 dark:border-white/10 px-3 py-2 text-xs uppercase focus:outline-none focus:border-[#76ABAE]"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleApplyPromo}
-                    className="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-[#222831] text-white text-xs font-bold hover:opacity-90"
-                  >
-                    Apply
-                  </button>
-                </div>
-                {appliedPromo && (
-                  <p className="text-[11px] text-emerald-500 font-semibold">
-                    Code {appliedPromo} applied ({PROMO_CODES[appliedPromo] * 100}% off)!
-                  </p>
-                )}
-                {promoError && <p className="text-[11px] text-rose-500">{promoError}</p>}
-              </div>
-
               {/* Breakdown */}
-              <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-white/10 text-xs">
+              <div className="space-y-2 pt-1 text-xs">
                 <div className="flex justify-between text-slate-500 dark:text-slate-300">
                   <span>
                     {plan.name} ({billingCycle === 'annual' ? '12 months' : '1 month'})
                   </span>
                   <span>₹{baseTotal.toFixed(2)}</span>
                 </div>
-                {pricing.discountAmount > 0 && (
-                  <div className="flex justify-between text-emerald-500 font-semibold">
-                    <span>Promo Discount ({appliedPromo})</span>
-                    <span>-₹{pricing.discountAmount.toFixed(2)}</span>
-                  </div>
-                )}
                 <div className="flex justify-between text-slate-500 dark:text-slate-300">
                   <span>Estimated Tax (18% GST)</span>
                   <span>₹{pricing.tax.toFixed(2)}</span>

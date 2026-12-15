@@ -528,7 +528,13 @@ class ApiClient {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(data.detail || data.message || `HTTP ${res.status}`);
+      const msg =
+        data.detail ||
+        data.message ||
+        (res.status === 500 || res.status === 502 || res.status === 504
+          ? 'Payment server is unreachable (ensure CodeForge-backend is running on port 5000).'
+          : `HTTP ${res.status}`);
+      throw new Error(msg);
     }
     return data;
   }
@@ -542,7 +548,13 @@ class ApiClient {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(data.detail || data.message || `HTTP ${res.status}`);
+      const msg =
+        data.detail ||
+        data.message ||
+        (res.status === 500 || res.status === 502 || res.status === 504
+          ? 'Payment server is unreachable (ensure CodeForge-backend is running on port 5000).'
+          : `HTTP ${res.status}`);
+      throw new Error(msg);
     }
     return data;
   }
@@ -594,7 +606,13 @@ class ApiClient {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(data.detail || data.message || `HTTP ${res.status}`);
+      const msg =
+        data.detail ||
+        data.message ||
+        (res.status === 500 || res.status === 502 || res.status === 504
+          ? 'Payment server is unreachable (ensure CodeForge-backend is running on port 5000).'
+          : `HTTP ${res.status}`);
+      throw new Error(msg);
     }
     return data;
   }
@@ -606,7 +624,13 @@ class ApiClient {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(data.detail || data.message || `HTTP ${res.status}`);
+      const msg =
+        data.detail ||
+        data.message ||
+        (res.status === 500 || res.status === 502 || res.status === 504
+          ? 'Payment server is unreachable (ensure CodeForge-backend is running on port 5000).'
+          : `HTTP ${res.status}`);
+      throw new Error(msg);
     }
     return data;
   }
