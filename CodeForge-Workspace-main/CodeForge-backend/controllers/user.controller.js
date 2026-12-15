@@ -1,15 +1,22 @@
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
 import User from "../models/User.js";
 import { uploadToCloudinary } from "../utils/cloudinary.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const UPLOADS_DIR = path.join(__dirname, "..", "uploads");
+const UPLOADS_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), "codeforge-uploads")
+  : path.join(__dirname, "..", "uploads");
 
-// Ensure local uploads directory exists
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+// Ensure local uploads directory exists safely (Vercel /var/task is read-only)
+try {
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  }
+} catch (err) {
+  console.warn("Local uploads directory unavailable:", err.message);
 }
 
 // GET /api/users — Get all users
